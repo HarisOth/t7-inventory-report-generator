@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 35px 16px; background: #f3f6fa; font-family: Arial, sans-serif; color: #263238; }
+    .container { max-width: 750px; margin: auto; background: white; padding: 32px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+    h1 { text-align: center; color: #204c70; margin-bottom: 8px; }
+    .subtitle { text-align: center; color: #777; margin-bottom: 30px; font-size: 14px; line-height: 1.5; }
+    .upload-group { margin-bottom: 18px; }
+    label { display: block; font-weight: bold; margin-bottom: 8px; }
+    input[type="file"] { width: 100%; padding: 12px; border: 1px solid #d6dce2; border-radius: 7px; background: #fafafa; }
+    .btn { display: block; width: 100%; text-align: center; padding: 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; text-decoration: none; margin-top: 12px; }
+    .generate { background: #204c70; color: white; }
+    .generate:hover { background: #163852; }
+    .generate:disabled { background: #9eabb5; cursor: not-allowed; }
+    .open { background: #188038; color: white; }
+    .download { background: #e8f0fe; color: #174ea6; border: 1px solid #c7d7fa; }
+    .status { margin-top: 20px; padding: 14px; border-radius: 8px; display: none; text-align: center; font-size: 14px; overflow-wrap: anywhere; }
+    .loading { background: #fff4d6; color: #765300; }
+    .success { background: #e6f4ea; color: #137333; }
+    .error { background: #fce8e6; color: #b3261e; }
+    .results { display: none; margin-top: 25px; padding-top: 20px; border-top: 1px solid #ddd; }
+    .results h3 { text-align: center; color: #204c70; }
+    .details { background: #f6f8fa; border-radius: 8px; padding: 15px; margin-bottom: 20px; line-height: 1.8; font-size: 14px; overflow-wrap: anywhere; }
+    .note { text-align: center; color: #777; font-size: 12px; margin-top: 15px; line-height: 1.5; }
+    @media (max-width: 520px) { body { padding: 16px 10px; } .container { padding: 22px 17px; } h1 { font-size: 23px; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Inventory Report Generator</h1>
+    <p class="subtitle">Upload four warehouse inventory exports and one master data file to generate a consolidated Google Sheets report.</p>
+
+    <form id="uploadForm">
+      <div class="upload-group">
+        <label for="warehouseA">1. Warehouse A Inventory (.xlsx)</label>
+        <input type="file" id="warehouseA" accept=".xlsx" required>
+      </div>
+      <div class="upload-group">
+        <label for="warehouseB">2. Warehouse B Inventory (.xlsx)</label>
+        <input type="file" id="warehouseB" accept=".xlsx" required>
+      </div>
+      <div class="upload-group">
+        <label for="warehouseC">3. Warehouse C Inventory (.xlsx)</label>
+        <input type="file" id="warehouseC" accept=".xlsx" required>
+      </div>
+      <div class="upload-group">
+        <label for="warehouseF">4. Warehouse F Inventory (.xlsx)</label>
+        <input type="file" id="warehouseF" accept=".xlsx" required>
+      </div>
+      <div class="upload-group">
+        <label for="master">5. Master Data (.xlsx)</label>
+        <input type="file" id="master" accept=".xlsx" required>
+      </div>
+      <button type="submit" id="generateBtn" class="btn generate">Generate Report</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="results" class="results">
+      <h3>Report Generated Successfully!</h3>
+      <div class="details">
+        <div><strong>Report:</strong> <span id="reportName"></span></div>
+        <div><strong>Total Inventory Rows:</strong> <span id="totalRows"></span></div>
+        <div><strong>HU + SKU Found in Multiple Warehouses:</strong> <span id="totalDuplicates"></span></div>
+      </div>
+      <a id="openSheet" class="btn open" target="_blank" rel="noopener noreferrer">Open Google Sheets</a>
+      <a id="downloadExcel" class="btn download" target="_blank" rel="noopener noreferrer">Download Excel (.xlsx)</a>
+      <p class="note">The report is saved in Google Drive as a Google Sheets file. Excel is exported only when requested.</p>
+    </section>
+  </main>
+
+  <script>
+    const fileIds = ['warehouseA', 'warehouseB', 'warehouseC', 'warehouseF', 'master'];
+
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+      status.style.display = 'block';
+    }
+
+    function readFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = event => resolve({ name: file.name, base64: event.target.result.split(',')[1] });
+        reader.onerror = () => reject(new Error('Failed to read ' + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setBusy(isBusy) {
+      const button = document.getElementById('generateBtn');
+      button.disabled = isBusy;
+      button.textContent = isBusy ? 'Generating Report...' : 'Generate Report';
+    }
+
+    function showResults(result) {
+      document.getElementById('reportName').textContent = result.fileName || 'Generated report';
+      document.getElementById('totalRows').textContent = result.rows;
+      document.getElementById('totalDuplicates').textContent = result.duplicates;
+      document.getElementById('openSheet').href = result.sheetUrl;
+      document.getElementById('downloadExcel').href =
+        'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(result.spreadsheetId) + '/export?format=xlsx';
+      document.getElementById('results').style.display = 'block';
+      showStatus('Report generated successfully!', 'success');
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      setBusy(true);
+      document.getElementById('results').style.display = 'none';
+      showStatus('Reading files and generating the report. Please wait...', 'loading');
+
+      try {
+        const files = {};
+        for (const id of fileIds) {
+          const input = document.getElementById(id);
+          if (!input.files.length) throw new Error('Please select all five Excel files.');
+          if (!input.files[0].name.toLowerCase().endsWith('.xlsx')) {
+            throw new Error('Please upload .xlsx files only.');
+          }
+          files[id] = await readFile(input.files[0]);
+        }
+
+        google.script.run
+          .withSuccessHandler(result => { setBusy(false); showResults(result); })
+          .withFailureHandler(error => {
+            setBusy(false);
+            showStatus('Error: ' + (error && error.message ? error.message : 'Report generation failed.'), 'error');
+          })
+          .runReport(files);
+      } catch (error) {
+        setBusy(false);
+        showStatus('Error: ' + error.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
