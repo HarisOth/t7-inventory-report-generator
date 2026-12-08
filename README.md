@@ -63,8 +63,4 @@ The script creates a Google Sheets report in a Drive folder named `Automated Inv
 
 ## Screenshots
 
-The `screenshots/` folder is reserved for sanitized screenshots of the demo interface and generated report. Add only screenshots created with synthetic data. Never include company names, customer information, real inventory, personal email addresses, internal URLs, or other confidential details.
 
-## Suggested portfolio description
-
-> Developed an inventory reporting automation prototype using Google Apps Script, HTML, CSS, and Google Sheets. The application consolidates multiple Excel inventory exports, matches handling-unit and item records against master data, detects duplicate inventory across warehouse locations, and generates structured reports to reduce repetitive manual reporting.
