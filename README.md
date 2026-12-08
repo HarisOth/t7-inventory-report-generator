@@ -60,7 +60,3 @@ The script creates a Google Sheets report in a Drive folder named `Automated Inv
 - Inventory rows are filtered using the generic owner value `SAMPLE_OWNER`.
 - Warehouse C location routing can classify records into Warehouse D or Warehouse E when those labels appear in the location field.
 - This repository is a portfolio demo, not a production-ready WMS integration. Review validation, access controls, file-size limits, error handling, and data governance before any real deployment.
-
-## Screenshots
-
-
