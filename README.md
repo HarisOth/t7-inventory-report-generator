@@ -17,7 +17,7 @@ A Google Apps Script web app portfolio demo for consolidating Excel inventory ex
 ## Repository structure
 
 ```text
-t7-inventory-report-generator/
+inventory-report-generator/
 ├── Code.gs
 ├── Index.html
 ├── README.md
